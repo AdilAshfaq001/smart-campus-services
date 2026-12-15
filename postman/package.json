@@ -1,0 +1,17 @@
+{
+  "name": "postman",
+  "version": "1.0.0",
+  "description": "Postman collection + Newman runner for the Smart Campus REST API",
+  "main": "index.js",
+  "scripts": {
+    "test": "newman run Smart-Campus-API.postman_collection.json -e Smart-Campus-Local.postman_environment.json -r cli,htmlextra --reporter-htmlextra-export reports/newman-report.html --reporter-htmlextra-title \"Smart Campus REST API - Newman Report\""
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "newman": "^6.2.3",
+    "newman-reporter-htmlextra": "^1.23.1"
+  }
+}

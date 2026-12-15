@@ -1,0 +1,121 @@
+@if (error()) {
+  <div class="page"><div class="card empty"><p>{{ error() }}</p></div></div>
+}
+
+@if (request(); as r) {
+  <!-- 3D campus: the camera flies to the building of this request -->
+  <section class="stage">
+    @defer {
+      <app-campus-map [requests]="[r]" [focus]="building()" [shift]="0.22" />
+    }
+    <div class="over">
+      <a class="back" [routerLink]="auth.isAdmin() ? '/admin/requests' : '/dashboard'">
+        <mat-icon>arrow_back</mat-icon> {{ auth.isAdmin() ? 'All requests' : 'My requests' }}
+      </a>
+      <header class="head">
+        <span class="mono">{{ r.requestId }}</span>
+        <h1>{{ r.title }}</h1>
+        <div class="badges">
+          <app-status-chip [status]="r.status" />
+          <app-priority [priority]="r.priority" />
+        </div>
+      </header>
+    </div>
+  </section>
+
+  <div class="page">
+    <!-- Status tracker: the five workflow steps -->
+    <section class="card tracker" aria-label="Status tracker">
+      @for (s of steps; track s; let i = $index) {
+        <div class="step" [class]="color(s)" [class.done]="i < currentStep()" [class.now]="i === currentStep()">
+          <i></i>
+          <strong>{{ s }}</strong>
+          <span>{{ stepDate(s) ? (stepDate(s) | date: 'd MMM, h:mm a') : 'Not yet' }}</span>
+        </div>
+      }
+    </section>
+
+    <div class="grid">
+      <div class="col">
+        <section class="card">
+          <h2>Description</h2>
+          <p class="desc">{{ r.description }}</p>
+        </section>
+
+        <section class="card">
+          <h2>Activity</h2>
+          <ul class="timeline">
+            @for (h of r.history.slice().reverse(); track $index) {
+              <li [class]="color(h.status)">
+                <div class="t-line">
+                  <strong>{{ h.status }}</strong>
+                  <span class="muted small">{{ h.date | date: 'd MMM y, h:mm a' }}</span>
+                </div>
+                @if (h.note) { <p>{{ h.note }}</p> }
+                @if (h.changedBy) { <span class="muted small">{{ h.changedBy.name }}</span> }
+              </li>
+            }
+          </ul>
+        </section>
+      </div>
+
+      <div class="col">
+        <!-- Admin actions -->
+        @if (auth.isAdmin()) {
+          <section class="card actions">
+            <h2>Manage request</h2>
+            @if (busy()) { <mat-progress-bar mode="indeterminate" /> }
+
+            <div class="inline">
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Assign to</mat-label>
+                <mat-select [(ngModel)]="assignee">
+                  @for (a of admins(); track a._id) {
+                    <mat-option [value]="a._id">{{ a.name }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <button mat-stroked-button (click)="assign()" [disabled]="!assignee || busy() || assignee === r.assignedTo?._id">
+                Assign
+              </button>
+            </div>
+
+            @if (nextStatus()) {
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Note for the student (optional)</mat-label>
+                <input matInput [(ngModel)]="note" />
+              </mat-form-field>
+              <button mat-flat-button class="advance" (click)="advance()" [disabled]="busy()">Move to {{ nextStatus() }}</button>
+              @if (nextStatus() === 'Assigned' && !r.assignedTo) {
+                <p class="small">Choose a person and press Assign first. A request needs an assignee before it moves on.</p>
+              }
+            } @else {
+              <p class="closed-box">This request is closed.</p>
+            }
+
+            <h3>Priority</h3>
+            <div class="prios">
+              @for (p of priorities; track p) {
+                <button [class.selected]="r.priority === p" [attr.aria-pressed]="r.priority === p" (click)="setPriority(p)" [disabled]="busy()">{{ p }}</button>
+              }
+            </div>
+
+            <button mat-button class="delete" (click)="remove()">Delete request</button>
+          </section>
+        }
+
+        <section class="card">
+          <h2>Details</h2>
+          <dl>
+            <dt>Category</dt><dd>{{ r.category.name }}</dd>
+            <dt>Location</dt><dd>{{ r.location || 'Not given' }}</dd>
+            <dt>Requested by</dt><dd>{{ r.requester.name }}</dd>
+            <dt>Assigned to</dt><dd>{{ r.assignedTo?.name ?? 'Nobody yet' }}</dd>
+            <dt>Opened</dt><dd>{{ r.createdAt | date: 'd MMM y, h:mm a' }}</dd>
+            <dt>Last update</dt><dd>{{ r.updatedAt | date: 'd MMM y, h:mm a' }}</dd>
+          </dl>
+        </section>
+      </div>
+    </div>
+  </div>
+}

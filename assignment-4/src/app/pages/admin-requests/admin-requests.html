@@ -1,0 +1,111 @@
+<!-- 3D campus: click a building to list only its requests -->
+<section class="stage">
+  @defer {
+    <app-campus-map [requests]="requests()" [shift]="0.18" [focus]="building()" (pick)="building.set(building() === $event ? '' : $event)" />
+  }
+  <div class="over">
+    <h1>{{ building() || 'All service requests' }}</h1>
+    @if (building()) { <button mat-flat-button class="whole" (click)="building.set('')">Show the whole campus</button> }
+  </div>
+</section>
+
+<div class="page">
+
+  <!-- Status filter: click a status to filter, click it again to clear -->
+  <div class="status-pills">
+    @for (s of statuses; track s) {
+      <button [class]="'pill ' + s.toLowerCase().replace(' ', '-')" [class.active]="status === s" [attr.aria-pressed]="status === s" (click)="setStatus(s)">
+        <app-status-chip [status]="s" />
+      </button>
+    }
+  </div>
+
+  <section class="card table-card">
+    <!-- Filter bar -->
+    <div class="filters">
+      <label class="search">
+        <mat-icon>search</mat-icon>
+        <input placeholder="Search title, number or student" aria-label="Search requests" [(ngModel)]="search" />
+      </label>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Category</mat-label>
+        <mat-select [(ngModel)]="category" (selectionChange)="load()">
+          <mat-option value="">All categories</mat-option>
+          @for (c of categories$ | async; track c._id) {
+            <mat-option [value]="c._id">{{ c.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Status</mat-label>
+        <mat-select [(ngModel)]="status" (selectionChange)="load()">
+          <mat-option value="">All statuses</mat-option>
+          @for (s of statuses; track s) { <mat-option [value]="s">{{ s }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+
+      <button mat-button (click)="clearFilters()" [disabled]="!category && !status && !search() && !building()">
+        Clear filters
+      </button>
+      <span class="result">{{ shown().length }} {{ shown().length === 1 ? 'request' : 'requests' }}</span>
+    </div>
+
+    @if (loading()) { <mat-progress-bar mode="indeterminate" /> }
+
+    <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Request</th>
+          <th>Category</th>
+          <th>Requested by</th>
+          <th>Priority</th>
+          <th>Assigned to</th>
+          <th>Status</th>
+          <th>Created</th>
+          <th><span class="sr">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of shown(); track r._id) {
+          <tr>
+            <td>
+              <a class="req" [routerLink]="['/requests', r._id]">
+                <strong>{{ r.title }}</strong>
+                <span class="mono">{{ r.requestId }}</span>
+              </a>
+            </td>
+            <td>{{ r.category.name }}</td>
+            <td>{{ r.requester.name }}</td>
+            <td><app-priority [priority]="r.priority" /></td>
+            <td>
+              @if (r.assignedTo) { {{ r.assignedTo.name }} } @else { <span class="muted">Nobody yet</span> }
+            </td>
+            <td><app-status-chip [status]="r.status" /></td>
+            <td class="muted" [matTooltip]="(r.createdAt | date: 'medium') ?? ''">{{ r.createdAt | timeAgo }}</td>
+            <td class="act">
+              <button mat-icon-button [matMenuTriggerFor]="menu" [attr.aria-label]="'Actions for ' + r.requestId"><mat-icon>more_vert</mat-icon></button>
+              <mat-menu #menu="matMenu" xPosition="before">
+                <a mat-menu-item [routerLink]="['/requests', r._id]"><mat-icon>open_in_new</mat-icon>Open details</a>
+                @if (next(r); as n) {
+                  <button mat-menu-item (click)="update(r, { status: n })"><mat-icon>arrow_forward</mat-icon>Move to {{ n }}</button>
+                }
+                <button mat-menu-item [matMenuTriggerFor]="assignMenu"><mat-icon>person_add</mat-icon>Assign to</button>
+              </mat-menu>
+              <mat-menu #assignMenu="matMenu">
+                @for (a of admins(); track a._id) {
+                  <button mat-menu-item (click)="update(r, { assignedTo: a._id, note: 'Assigned to ' + a.name })">{{ a.name }}</button>
+                }
+              </mat-menu>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="8"><div class="empty"><p>No requests match these filters.</p></div></td></tr>
+        }
+      </tbody>
+    </table>
+    </div>
+  </section>
+</div>

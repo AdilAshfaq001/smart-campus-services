@@ -1,0 +1,18 @@
+# dependencies and build output
+node_modules/
+dist/
+.angular/
+
+# secrets (copy .env.example to .env)
+.env
+
+# local tools, private documents and reports
+/tools/
+/.claude/
+/files/
+/report/
+/screenshots-tool/
+/postman/reports/
+/HOW_TO_RUN.md
+/start-mongodb.cmd
+~$*

@@ -1,0 +1,67 @@
+<!-- 3D campus: one light beam for each building with an open request -->
+<section class="stage">
+  @defer {
+    <app-campus-map [requests]="open()" [shift]="0.2" (pick)="showBuilding($event)" />
+  }
+  <div class="over">
+    <h1>Hi {{ firstName() }}, {{ open().length }} open {{ open().length === 1 ? 'request' : 'requests' }} on campus</h1>
+
+    <!-- The open request that changed last -->
+    @if (latest(); as r) {
+      <a class="latest" [routerLink]="['/requests', r._id]">
+        <span class="muted">Last update {{ r.updatedAt | timeAgo }}</span>
+        <h2>{{ r.title }}</h2>
+        <app-workflow-bar [status]="r.status" />
+        <div class="l-foot">
+          <app-status-chip [status]="r.status" />
+          <span>{{ r.assignedTo?.name ?? 'Nobody assigned yet' }}</span>
+        </div>
+      </a>
+    }
+  </div>
+</section>
+
+<div class="page">
+  <section class="card list">
+    <!-- Status filter: each tab also shows how many requests it holds -->
+    <div class="tabs">
+      @for (tab of tabs; track tab) {
+        <button [class.active]="statusFilter() === tab" [attr.aria-pressed]="statusFilter() === tab" (click)="statusFilter.set(tab)">
+          <strong>{{ tab === 'All' ? requests().length : count([tab]) }}</strong>
+          <span>{{ tab }}</span>
+        </button>
+      }
+    </div>
+
+    <label class="search">
+      <mat-icon>search</mat-icon>
+      <input placeholder="Search by title, number or building" aria-label="Search requests" [(ngModel)]="search" />
+    </label>
+
+    @if (loading()) { <mat-progress-bar mode="indeterminate" /> }
+
+    @for (r of filtered(); track r._id) {
+      <a class="row" [routerLink]="['/requests', r._id]">
+        <mat-icon class="cat">{{ r.category.icon }}</mat-icon>
+        <div class="info">
+          <strong>{{ r.title }}</strong>
+          <span class="muted small">{{ r.category.name }}@if (r.location) {, {{ r.location }}}</span>
+        </div>
+        <span class="mono">{{ r.requestId }}</span>
+        <div class="progress">
+          <app-status-chip [status]="r.status" />
+          <app-workflow-bar [status]="r.status" />
+        </div>
+        <span class="muted small when">{{ r.updatedAt | timeAgo }}</span>
+        <mat-icon class="go">arrow_forward</mat-icon>
+      </a>
+    } @empty {
+      @if (!loading()) {
+        <div class="empty">
+          <p>{{ requests().length ? 'No requests match this filter.' : 'You have not sent a request yet.' }}</p>
+          <a mat-stroked-button routerLink="/requests/new">Submit a request</a>
+        </div>
+      }
+    }
+  </section>
+</div>

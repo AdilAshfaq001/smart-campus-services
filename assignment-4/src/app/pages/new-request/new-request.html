@@ -1,0 +1,90 @@
+<div class="page">
+  <a routerLink="/dashboard" class="back"><mat-icon>arrow_back</mat-icon> My requests</a>
+  <header class="page-head"><h1>Submit a service request</h1></header>
+
+  <div class="grid">
+    <form class="card" [formGroup]="form" (ngSubmit)="submit()">
+      <!-- Category -->
+      <h2>Category</h2>
+      @if (categories$ | async; as categories) {
+        <div class="cats">
+          @for (cat of categories; track cat._id) {
+            <button type="button" class="cat" [class.selected]="form.value.category === cat._id"
+              [attr.aria-pressed]="form.value.category === cat._id" (click)="pickCategory(cat)">
+              <mat-icon>{{ cat.icon }}</mat-icon>
+              <strong>{{ cat.name }}</strong>
+              <span>{{ cat.description }}</span>
+            </button>
+          }
+        </div>
+      }
+      @if (form.controls.category.touched && form.controls.category.invalid) {
+        <p class="field-error">Choose a category for the request</p>
+      }
+
+      <!-- Details -->
+      <h2>Details</h2>
+      <mat-form-field appearance="outline">
+        <mat-label>Title</mat-label>
+        <input matInput formControlName="title" placeholder="Projector not working in Room B-12" maxlength="100" />
+        <mat-hint align="end">{{ form.value.title?.length ?? 0 }}/100</mat-hint>
+        @if (form.controls.title.invalid) { <mat-error>Write a title of 5 characters or more</mat-error> }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Description</mat-label>
+        <textarea matInput formControlName="description" rows="5" maxlength="1000"
+          placeholder="What happened, and since when"></textarea>
+        <mat-hint align="end">{{ form.value.description?.length ?? 0 }}/1000</mat-hint>
+        @if (form.controls.description.invalid) { <mat-error>Describe the problem in 10 characters or more</mat-error> }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Location (optional)</mat-label>
+        <input matInput formControlName="location" placeholder="Block C, Room 204" />
+      </mat-form-field>
+
+      <!-- Priority -->
+      <h2>Priority</h2>
+      <div class="prios">
+        @for (p of priorities; track p) {
+          <button type="button" [class]="'prio ' + p.toLowerCase()" [class.selected]="form.value.priority === p"
+            [attr.aria-pressed]="form.value.priority === p" (click)="form.controls.priority.setValue(p)">
+            <app-priority [priority]="p" />
+          </button>
+        }
+      </div>
+
+      @if (error()) { <div class="error" role="alert"><mat-icon>error</mat-icon>{{ error() }}</div> }
+
+      <div class="actions">
+        <button mat-flat-button type="submit" [disabled]="saving()">{{ saving() ? 'Sending' : 'Submit request' }}</button>
+        <a mat-button routerLink="/dashboard">Cancel</a>
+      </div>
+    </form>
+
+    <!-- Location: click a building, or type the room -->
+    <aside>
+      <div class="picker">
+        <p>Click a building to set the location</p>
+        @defer {
+          <app-campus-map [showAll]="true" [zoom]="0.8" [drop]="0.08" [focus]="building()" (pick)="form.controls.location.setValue($event)" />
+        }
+      </div>
+
+      <!-- Live preview: shows the request while the student types -->
+      <div class="ticket">
+        <div class="t-top">
+          <span>{{ selectedCategory()?.name ?? 'No category yet' }}</span>
+          <app-status-chip status="Submitted" />
+        </div>
+        <h3>{{ form.value.title || 'Title' }}</h3>
+        <p>{{ form.value.description || 'Description' }}</p>
+        <div class="t-foot">
+          <span>{{ form.value.location || 'No location' }}</span>
+          <app-priority [priority]="form.value.priority ?? 'Medium'" />
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>

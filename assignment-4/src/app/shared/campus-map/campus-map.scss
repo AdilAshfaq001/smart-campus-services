@@ -1,0 +1,23 @@
+:host { position: absolute; inset: 0; overflow: hidden; display: block; background: var(--bg); }
+canvas { display: block; width: 100%; height: 100%; animation: show 1.2s both; }
+@keyframes show { from { opacity: 0; } }
+
+.pin {
+  position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px;
+  border: 1px solid var(--c); border-radius: 8px; background: #0a0d14; color: var(--ink);
+  font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer;
+  transform: translate(-50%, -50%); opacity: 0; transition: opacity 0.5s 1.4s, background 0.15s, color 0.15s;
+  &.ready { opacity: 1; }
+  b { color: var(--c); font-size: 16px; }
+  &:hover, &.active { background: var(--c); color: #0a0d14; z-index: 1; b { color: inherit; } }
+}
+
+// Little room: only a dot or the number, the name appears on hover
+@mixin compact {
+  min-width: 36px; padding: 0 8px; justify-content: center;
+  &:not(:hover, :focus-visible, .active) span { position: absolute; opacity: 0; pointer-events: none; }
+  &:not(:has(b))::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+  &:hover, &:focus-visible, &.active { z-index: 2; padding: 0 14px; &::before { display: none; } }
+}
+.pin.small { @include compact; }
+@media (max-width: 900px) { .pin { @include compact; } }

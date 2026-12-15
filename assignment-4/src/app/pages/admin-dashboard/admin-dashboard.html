@@ -1,0 +1,120 @@
+@if (!stats()) { <mat-progress-bar mode="indeterminate" /> }
+
+@if (stats(); as s) {
+  <!-- 3D campus: one light beam for each building with open requests -->
+  <section class="stage">
+    @defer {
+      <app-campus-map [requests]="open()" [shift]="0.18" [focus]="building()" (pick)="building.set(building() === $event ? '' : $event)" />
+    }
+    <div class="over">
+      <h1><span class="huge"><app-count-up [to]="unresolved()" /></span>open requests across campus</h1>
+
+      @if (building()) {
+        <!-- A building was clicked: its open requests -->
+        <div class="card inside">
+          <h2>{{ building() }}</h2>
+          @for (r of inBuilding(); track r._id) {
+            <a class="item" [routerLink]="['/requests', r._id]">
+              <div class="grow"><strong>{{ r.title }}</strong><app-status-chip [status]="r.status" /></div>
+              <mat-icon>arrow_forward</mat-icon>
+            </a>
+          }
+        </div>
+      }
+    </div>
+  </section>
+
+  <div class="page">
+    <!-- All requests split by status -->
+    <section class="card status">
+      <div class="stack">
+        @for (row of statusRows(); track row.status) {
+          @if (row.count) {
+            <div [class]="row.color" [style.flex-grow]="row.count" [matTooltip]="row.status + ': ' + row.count"></div>
+          }
+        }
+      </div>
+      <ul class="legend">
+        @for (row of statusRows(); track row.status) {
+          <li><strong><app-count-up [to]="row.count" /></strong><app-status-chip [status]="row.status" /></li>
+        }
+      </ul>
+    </section>
+
+    <div class="grid">
+      <div class="col">
+        <!-- Submitted requests that nobody works on yet -->
+        <section class="card">
+          <h2>Waiting for an assignee</h2>
+          @for (r of needsAttention(); track r._id) {
+            <a class="item" [routerLink]="['/requests', r._id]">
+              <div class="grow">
+                <strong>{{ r.title }}</strong>
+                <span class="muted small">{{ r.requester.name }}, {{ r.createdAt | timeAgo }}</span>
+              </div>
+              <app-priority [priority]="r.priority" />
+              <mat-icon>arrow_forward</mat-icon>
+            </a>
+          } @empty {
+            <p class="empty">Every request has an assignee.</p>
+          }
+        </section>
+
+        <!-- Category bars (MongoDB aggregation: unresolved per category) -->
+        <section class="card">
+          <div class="head">
+            <h2>Requests by category</h2>
+            <div class="keys"><span><i class="open"></i>Open</span><span><i class="finished"></i>Finished</span></div>
+          </div>
+          @for (c of s.byCategory; track c.category) {
+            <div class="bar cat" [matTooltip]="c.unresolved + ' open, ' + (c.total - c.unresolved) + ' finished'">
+              <span>{{ c.category }}</span>
+              <div class="track">
+                @if (c.unresolved) { <div class="open" [style.width.%]="(c.unresolved / maxCategory()) * 100"></div> }
+                @if (c.total > c.unresolved) { <div class="finished" [style.width.%]="((c.total - c.unresolved) / maxCategory()) * 100"></div> }
+              </div>
+              <span>{{ c.unresolved }} of {{ c.total }} open</span>
+            </div>
+          }
+        </section>
+      </div>
+
+      <div class="col">
+        <!-- Resolution rate -->
+        <section class="card rate">
+          <div class="ring" [style.--p]="resolveRate()"><strong><app-count-up [to]="resolveRate()" />%</strong></div>
+          <div>
+            <h2>Resolved or closed</h2>
+            <p>{{ resolved() }} finished, {{ unresolved() }} still open</p>
+          </div>
+        </section>
+
+        <!-- Requests by priority -->
+        <section class="card">
+          <h2>Requests by priority</h2>
+          @for (p of priorities; track p) {
+            <div class="bar" [matTooltip]="p + ': ' + priorityCount(p)">
+              <app-priority [priority]="p" />
+              <div class="track"><div class="open" [style.width.%]="(priorityCount(p) / maxPriority()) * 100"></div></div>
+              <span>{{ priorityCount(p) }}</span>
+            </div>
+          }
+        </section>
+
+        <!-- Assigned and in-progress requests -->
+        <section class="card">
+          <h2>Being worked on</h2>
+          @for (r of active(); track r._id) {
+            <a class="item" [routerLink]="['/requests', r._id]">
+              <div class="grow">
+                <strong>{{ r.title }}</strong>
+                <span class="muted small">{{ r.assignedTo?.name }}</span>
+              </div>
+              <app-status-chip [status]="r.status" />
+            </a>
+          }
+        </section>
+      </div>
+    </div>
+  </div>
+}

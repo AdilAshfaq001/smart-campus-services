@@ -1,0 +1,40 @@
+<header class="bar">
+  <div class="wrap">
+    <a class="skip" href="#main" (click)="$event.preventDefault(); main.focus()">Skip to content</a>
+
+    <a class="brand" [routerLink]="auth.homeUrl()">
+      <img src="logo.svg" alt="" width="32" height="32" />
+      <span>Smart Campus</span>
+    </a>
+
+    <nav aria-label="Main">
+      @for (link of links(); track link.path) {
+        <a [routerLink]="link.path" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: true }">
+          {{ link.label }}
+        </a>
+      }
+    </nav>
+
+    @if (!auth.isAdmin()) {
+      <a mat-flat-button class="new" routerLink="/requests/new" routerLinkActive="here">New request</a>
+    }
+
+    <button class="me" [matMenuTriggerFor]="menu" aria-label="Account menu">
+      <span class="avatar">{{ initials() }}</span>
+      <span class="who">{{ auth.user()?.name }}</span>
+      <mat-icon>expand_more</mat-icon>
+    </button>
+    <mat-menu #menu="matMenu" xPosition="before">
+      <div class="menu-head">
+        <strong>{{ auth.user()?.name }}</strong>
+        <span>{{ auth.user()?.email }}</span>
+        <span>{{ auth.isAdmin() ? 'Service administrator' : 'Student' }}</span>
+      </div>
+      <button mat-menu-item (click)="auth.logout()"><mat-icon>logout</mat-icon>Log out</button>
+    </mat-menu>
+  </div>
+</header>
+
+<main id="main" #main tabindex="-1">
+  <router-outlet />
+</main>
